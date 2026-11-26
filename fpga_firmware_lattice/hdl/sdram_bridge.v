@@ -15,7 +15,7 @@
 `define MODE_ROM_ULTRAMAN 8
 `define MODE_BOOT 9
 
-`define SDRAM_INIT0 0
+/*`define SDRAM_INIT0 0
 `define SDRAM_INIT1 1
 `define SDRAM_INIT2 2
 `define SDRAM_INIT3 3
@@ -29,7 +29,24 @@
 `define SDRAM_ABUS_WRITE_AND_PRECHARGE 11
 `define SDRAM_WISHBONE_ACTIVATE 12
 `define SDRAM_WISHBONE_READ_AND_PRECHARGE 13
-`define SDRAM_WISHBONE_WRITE_AND_PRECHARGE 14
+`define SDRAM_WISHBONE_WRITE_AND_PRECHARGE 14*/
+
+localparam [14:0]
+    SDRAM_INIT0 = 15'h0001,
+    SDRAM_INIT1 = 15'h0002,
+    SDRAM_INIT2 = 15'h0004,
+    SDRAM_INIT3 = 15'h0008,
+    SDRAM_INIT4 = 15'h0010,
+    SDRAM_INIT5 = 15'h0020,
+    SDRAM_IDLE  = 15'h0040,
+    SDRAM_AUTOREFRESH  = 15'h0080,
+    SDRAM_AUTOREFRESH2  = 15'h0100,
+    SDRAM_ABUS_ACTIVATE  = 15'h0200,
+    SDRAM_ABUS_READ_AND_PRECHARGE  = 15'h0400,
+    SDRAM_ABUS_WRITE_AND_PRECHARGE  = 15'h0800,
+    SDRAM_WISHBONE_ACTIVATE  = 15'h1000,
+    SDRAM_WISHBONE_READ_AND_PRECHARGE  = 15'h2000,
+    SDRAM_WISHBONE_WRITE_AND_PRECHARGE  = 15'h4000;
 
 `define TIMING_IDLE_TO_ACTIVATE_ABUS_READ 3  // tRCD = 21ns min ; 3 cycles @ 143mhz = 21ns
 `define TIMING_IDLE_TO_ACTIVATE_ABUS_WRITE 5 // for writing we use a little longer activate delay, so that the data at the a-bus will become ready
@@ -381,7 +398,7 @@ module sdram_bridge (
 
     reg [2:0] my_little_transaction_dir;
     reg [3:0] wasca_mode;
-    reg [3:0] sdram_mode;
+    reg [14:0] sdram_mode;
     
 // synopsys translate_off
     time ABUS_request_time;
@@ -439,7 +456,7 @@ module sdram_bridge (
     
         my_little_transaction_dir = 0;
         wasca_mode = 0;
-        sdram_mode = 0;
+        sdram_mode = SDRAM_INIT0;
         sdram_debug = 0;
     end
 
@@ -769,7 +786,7 @@ module sdram_bridge (
     always @(posedge sdram_clock) begin
         sdram_autorefresh_counter <= sdram_autorefresh_counter + 10'b1;
         case (sdram_mode)
-            `SDRAM_INIT0 : begin
+            SDRAM_INIT0 : begin
             	//first stage init. cke off, dqm high,  others in nop command
                 sdram_cas_n <= 1'b1;
                 sdram_cke <= 0;
@@ -784,11 +801,11 @@ module sdram_bridge (
                 if (sdram_init_counter[15]) begin 
                     // 282 us from the start elapsed, moving to next init                    
                     sdram_init_counter <= 0;
-                    sdram_mode <= `SDRAM_INIT1;
+                    sdram_mode <= SDRAM_INIT1;
                     end
                 end
                 
-            `SDRAM_INIT1 : begin
+            SDRAM_INIT1 : begin
             	//another stage init. cke on, dqm high, set other pin
                 sdram_cas_n <= 1'b1;
                 sdram_cke <= 1'b1;
@@ -797,7 +814,7 @@ module sdram_bridge (
                 sdram_init_counter <= sdram_init_counter + 16'b1;
                 if (sdram_init_counter[10]) begin 
                     // some smaller time elapsed, moving to next init - issue "precharge all"
-                    sdram_mode <= `SDRAM_INIT2;
+                    sdram_mode <= SDRAM_INIT2;
                     sdram_ras_n <= 0;
                     sdram_we_n <= 0;
                     sdram_addr[10] <= 1'b1;
@@ -808,7 +825,7 @@ module sdram_bridge (
                     end
                 end
                 
-            `SDRAM_INIT2 : begin
+            SDRAM_INIT2 : begin
             	//move on with init
                 sdram_ras_n <= 1'b1;
                 sdram_we_n <= 1'b1;
@@ -819,7 +836,7 @@ module sdram_bridge (
                 sdram_init_counter <= sdram_init_counter + 16'b1;
                 if (sdram_init_counter[2]) begin 
 				    // issue "auto refresh"                    
-                    sdram_mode <= `SDRAM_INIT3;
+                    sdram_mode <= SDRAM_INIT3;
                     sdram_ras_n <= 0;
                     sdram_cas_n <= 0;
                     sdram2_ras_n <= 0;
@@ -828,7 +845,7 @@ module sdram_bridge (
                     end
                 end
                 
-            `SDRAM_INIT3 : begin
+            SDRAM_INIT3 : begin
             	//move on with init
                 sdram_ras_n <= 1'b1;
                 sdram_cas_n <= 1'b1;
@@ -837,7 +854,7 @@ module sdram_bridge (
                 sdram_init_counter <= sdram_init_counter + 16'b1;
 				if (sdram_init_counter[3]) begin 
 				    // issue "auto refresh"                    
-                    sdram_mode <= `SDRAM_INIT4;
+                    sdram_mode <= SDRAM_INIT4;
                     sdram_ras_n <= 0;
                     sdram_cas_n <= 0;
                     sdram2_ras_n <= 0;
@@ -846,7 +863,7 @@ module sdram_bridge (
                     end
                 end
                 
-            `SDRAM_INIT4 : begin
+            SDRAM_INIT4 : begin
             	//move on with init
                 sdram_ras_n <= 1'b1;
                 sdram_cas_n <= 1'b1;
@@ -855,7 +872,7 @@ module sdram_bridge (
                 sdram_init_counter <= sdram_init_counter + 16'b1;
 				if (sdram_init_counter[3]) begin 
 				    // issue "mode register set command"                   
-                    sdram_mode <= `SDRAM_INIT5;
+                    sdram_mode <= SDRAM_INIT5;
                     sdram_ras_n <= 0;
                     sdram_cas_n <= 0;
                     sdram_we_n <= 0;
@@ -868,7 +885,7 @@ module sdram_bridge (
                     end
                 end
                 
-             `SDRAM_INIT5 : begin
+             SDRAM_INIT5 : begin
             	//move on with init
                 sdram_ras_n <= 1'b1;
                 sdram_cas_n <= 1'b1;
@@ -879,11 +896,11 @@ module sdram_bridge (
                 sdram_init_counter <= sdram_init_counter + 16'b1;
 				if (sdram_init_counter[4]) begin 
 				    // init done, switching to working mode
-                    sdram_mode <= `SDRAM_IDLE;
+                    sdram_mode <= SDRAM_IDLE;
                     end
                 end
                            
-             `SDRAM_IDLE : begin
+             SDRAM_IDLE : begin
                 sdram_cas_n <= 1'b1;
                 sdram_cke <= 1'b1;
                 sdram_dq_oe <= 0;
@@ -905,7 +922,7 @@ module sdram_bridge (
 				// if none of these events occur, we keep staying in the idle mode
 				if (sdram_abus_pending) begin
 				    // something on abus, address should be stable already (is it???), so we activate row now
-				    sdram_mode <= `SDRAM_ABUS_ACTIVATE;
+				    sdram_mode <= SDRAM_ABUS_ACTIVATE;
 				    sdram_ras_n <= 0;
 				    sdram_addr <= abus_address_latched[24:12];
 				    sdram_ba <= abus_address_latched[11:10];
@@ -921,7 +938,7 @@ module sdram_bridge (
                 end
                 else if ( (wishbone_sdram_read_pending_sdram || wishbone_sdram_write_pending_sdram) && ~wishbone_sdram_complete ) begin
                     // something on wishbone, activating!
-                    sdram_mode <= `SDRAM_WISHBONE_ACTIVATE;
+                    sdram_mode <= SDRAM_WISHBONE_ACTIVATE;
                     sdram_ras_n <= 0;
                     sdram_addr <= wishbone_sdram_pending_address[23:11];
                     sdram_ba <= wishbone_sdram_pending_address[10:9];
@@ -932,7 +949,7 @@ module sdram_bridge (
                 end
                 else if ( sdram_autorefresh_counter[9] ) begin
                     // 512 cycles autorefresh
-                    sdram_mode <= `SDRAM_AUTOREFRESH;
+                    sdram_mode <= SDRAM_AUTOREFRESH;
                     //first stage of autorefresh issues "precharge all" command
                     sdram_ras_n <= 0;
                     sdram_we_n <= 0;
@@ -945,7 +962,7 @@ module sdram_bridge (
                 end
             end
 
-            `SDRAM_AUTOREFRESH : begin
+            SDRAM_AUTOREFRESH : begin
                 sdram_ras_n <= 1'b1;
                 sdram_we_n <= 1'b1;
                 sdram_addr[10] <= 0;					
@@ -957,7 +974,7 @@ module sdram_bridge (
 				    //switching to ABUS in case of ABUS request caught us between refresh stages
 				    if (sdram_abus_pending) begin
 				        //something on abus, address should be stable already (is it???), so we activate row now
-				        sdram_mode <= `SDRAM_ABUS_ACTIVATE;
+				        sdram_mode <= SDRAM_ABUS_ACTIVATE;
                         sdram_ras_n <= 0;
 				        sdram_addr <= abus_address_latched[24:12];
 				        sdram_ba <= abus_address_latched[11:10];
@@ -968,7 +985,7 @@ module sdram_bridge (
                     end
                     else begin
                         //second autorefresh stage - autorefresh command 
-                        sdram_mode <= `SDRAM_AUTOREFRESH2;
+                        sdram_mode <= SDRAM_AUTOREFRESH2;
                         sdram_cas_n <= 0;
                         sdram_ras_n <= 0;
                         sdram2_cas_n <= 0;
@@ -978,7 +995,7 @@ module sdram_bridge (
 				end
             end
 
-            `SDRAM_AUTOREFRESH2 : begin
+            SDRAM_AUTOREFRESH2 : begin
                 // here we wait for autorefresh to end and move on to idle state
                 sdram_cas_n <= 1'b1;
                 sdram_ras_n <= 1'b1;
@@ -986,10 +1003,10 @@ module sdram_bridge (
                 sdram2_ras_n <= 1'b1;
                 sdram_wait_counter <= sdram_wait_counter - 3'b1;
                 if (sdram_wait_counter == 0)
-                    sdram_mode <= `SDRAM_IDLE;
+                    sdram_mode <= SDRAM_IDLE;
             end
 
-            `SDRAM_ABUS_ACTIVATE : begin
+            SDRAM_ABUS_ACTIVATE : begin
                 // while waiting for row to be activated, we choose where to switch to - read or write
                 sdram_ras_n <= 1'b1;
                 sdram2_ras_n <= 1'b1;
@@ -997,7 +1014,7 @@ module sdram_bridge (
                 if (sdram_wait_counter == 0) begin
                     if ( my_little_transaction_dir == `DIR_WRITE) begin //&& (mapper_write_enable) ) begin
                         //if mapper write is not enabled, doing read instead
-                        sdram_mode <= `SDRAM_ABUS_WRITE_AND_PRECHARGE;
+                        sdram_mode <= SDRAM_ABUS_WRITE_AND_PRECHARGE;
                         counter_count_write <= 1'b1;
                         sdram_dqm <= {abus_write_buf[0],abus_write_buf[1]};
                         if (~abus_chipselect_buf[0])//only writing if CS0
@@ -1020,7 +1037,7 @@ module sdram_bridge (
                         sdram_wait_counter <= 3'd`TIMING_ABUS_ACTIVATE_TO_WRITE;
                     end
                     else begin
-                        sdram_mode <= `SDRAM_ABUS_READ_AND_PRECHARGE;
+                        sdram_mode <= SDRAM_ABUS_READ_AND_PRECHARGE;
                         counter_count_read <= 1'b1;
                         sdram_cas_n <= 0;
                         sdram_addr <= {3'b001,1'b0,abus_address_latched[9:1]};
@@ -1033,7 +1050,7 @@ module sdram_bridge (
                 end
             end
 
-            `SDRAM_ABUS_READ_AND_PRECHARGE : begin
+            SDRAM_ABUS_READ_AND_PRECHARGE : begin
                 // move on with reading, bus is a Z after idle
                 // data should be latched at 2nd or 3rd clock (cas=2 or cas=3)
                 counter_count_read <= 0;
@@ -1044,12 +1061,12 @@ module sdram_bridge (
                     sdram_abus_complete <= 1'b1;
                 end
                 if (sdram_wait_counter == 0) begin
-                    sdram_mode <= `SDRAM_IDLE;
+                    sdram_mode <= SDRAM_IDLE;
                     sdram_abus_complete <= 0;
                 end
             end
 
-            `SDRAM_ABUS_WRITE_AND_PRECHARGE : begin
+            SDRAM_ABUS_WRITE_AND_PRECHARGE : begin
                 // move on with writing
                 counter_count_write <= 0;
 				sdram_cas_n <= 1'b1;
@@ -1063,7 +1080,7 @@ module sdram_bridge (
                     sdram_abus_complete <= 1'b1;
                 end
                 if (sdram_wait_counter == 0) begin
-                    sdram_mode <= `SDRAM_IDLE;
+                    sdram_mode <= SDRAM_IDLE;
                     sdram_dq_oe <= 0;
                     sdram2_dq_oe <= 0;
                     sdram_abus_complete <= 0;
@@ -1072,14 +1089,14 @@ module sdram_bridge (
                 end
             end
 
-            `SDRAM_WISHBONE_ACTIVATE : begin
+            SDRAM_WISHBONE_ACTIVATE : begin
                 // while waiting for row to be activated, we choose where to switch to - read or write
 				sdram_ras_n <= 1'b1;
 				sdram2_ras_n <= 1'b1;
 				sdram_wait_counter <= sdram_wait_counter - 3'b1;
                 if (sdram_wait_counter == 0) begin
                     if (wishbone_sdram_read_pending_sdram) begin
-                        sdram_mode <= `SDRAM_WISHBONE_READ_AND_PRECHARGE;
+                        sdram_mode <= SDRAM_WISHBONE_READ_AND_PRECHARGE;
                         sdram_ba <= wishbone_sdram_pending_address[10:9];
                         sdram_cas_n <= 0;
                         sdram_addr <= {3'b001,1'b0,wishbone_sdram_pending_address[8:0]};
@@ -1089,7 +1106,7 @@ module sdram_bridge (
                         sdram_wait_counter <= 3'd`TIMING_WISHBONE_ACTIVATE_TO_READ;
                     end
                     else begin
-                        sdram_mode <= `SDRAM_WISHBONE_WRITE_AND_PRECHARGE;
+                        sdram_mode <= SDRAM_WISHBONE_WRITE_AND_PRECHARGE;
                         sdram_dqm <= {~wishbone_sdram_byteenable[0],~wishbone_sdram_byteenable[1]};
                         if (~wishbone_sdram_pending_address[24])//only writing if in SDRAM1 range
                             sdram_we_n <= 0;                                
@@ -1114,14 +1131,14 @@ module sdram_bridge (
                 end
             end
 
-            `SDRAM_WISHBONE_READ_AND_PRECHARGE : begin
+            SDRAM_WISHBONE_READ_AND_PRECHARGE : begin
                 // move on with reading, bus is a Z after idle
                 // data should be latched at 2nd/3rd or 3rd/4th clock (cas=2 or cas=3)
                 sdram_cas_n <= 1'b1;
                 sdram2_cas_n <= 1'b1;
 				sdram_wait_counter <= sdram_wait_counter - 3'b1;
                 if (sdram_wait_counter == 0) begin
-                    sdram_mode <= `SDRAM_IDLE;
+                    sdram_mode <= SDRAM_IDLE;
                     wishbone_sdram_complete <= 1'b1;
                     wishbone_sdram_waitrequest <= 0;//single active cycle
                     wishbone_sdram_reset_pending_sdram <= 1'b1;
@@ -1129,7 +1146,7 @@ module sdram_bridge (
                 end
             end
 
-            `SDRAM_WISHBONE_WRITE_AND_PRECHARGE : begin
+            SDRAM_WISHBONE_WRITE_AND_PRECHARGE : begin
                 sdram_cas_n <= 1'b1;
                 sdram_we_n <= 1'b1;
 				//sdram_dq_oe <= 0;
@@ -1142,7 +1159,7 @@ module sdram_bridge (
                     wishbone_sdram_reset_pending_sdram <= 1'b1;					
                 end
                 if (sdram_wait_counter == 0) begin
-                    sdram_mode <= `SDRAM_IDLE;
+                    sdram_mode <= SDRAM_IDLE;
 					sdram_dq_oe <= 0;
                     sdram2_dq_oe <= 0;
                     wishbone_sdram_complete <= 1'b1;
@@ -1157,7 +1174,7 @@ module sdram_bridge (
     
     //latching sdram data to ABUS
     always @(posedge sdram_clock) begin
-		if (sdram_mode == `SDRAM_ABUS_READ_AND_PRECHARGE) begin
+		if (sdram_mode == SDRAM_ABUS_READ_AND_PRECHARGE) begin
 			//SDRAM1
             if (sdram_wait_counter == (3'd`TIMING_ABUS_ACTIVATE_TO_READ-3'd4)) begin
                 if (~abus_chipselect_buf[0]) begin
@@ -1197,7 +1214,7 @@ module sdram_bridge (
     
     //latching sdram data to Wishbone on negative clock
     always @(posedge sdram_clock) begin
-        if (sdram_mode == `SDRAM_WISHBONE_READ_AND_PRECHARGE) begin
+        if (sdram_mode == SDRAM_WISHBONE_READ_AND_PRECHARGE) begin
 			//SDRAM1
             if (sdram_wait_counter == (3'd`TIMING_WISHBONE_ACTIVATE_TO_READ-3'd4)) //4 works!
                 if (~wishbone_sdram_pending_address[24])
