@@ -785,8 +785,8 @@ module sdram_bridge (
 
     always @(posedge sdram_clock) begin
         sdram_autorefresh_counter <= sdram_autorefresh_counter + 10'b1;
-        case (sdram_mode)
-            SDRAM_INIT0 : begin
+        (* parallel_case *) case (1'b1)
+            sdram_mode[$clog2(SDRAM_INIT0)] : begin
             	//first stage init. cke off, dqm high,  others in nop command
                 sdram_cas_n <= 1'b1;
                 sdram_cke <= 0;
@@ -805,7 +805,7 @@ module sdram_bridge (
                     end
                 end
                 
-            SDRAM_INIT1 : begin
+            sdram_mode[$clog2(SDRAM_INIT1)] : begin
             	//another stage init. cke on, dqm high, set other pin
                 sdram_cas_n <= 1'b1;
                 sdram_cke <= 1'b1;
@@ -825,7 +825,7 @@ module sdram_bridge (
                     end
                 end
                 
-            SDRAM_INIT2 : begin
+            sdram_mode[$clog2(SDRAM_INIT2)] : begin
             	//move on with init
                 sdram_ras_n <= 1'b1;
                 sdram_we_n <= 1'b1;
@@ -845,7 +845,7 @@ module sdram_bridge (
                     end
                 end
                 
-            SDRAM_INIT3 : begin
+            sdram_mode[$clog2(SDRAM_INIT3)] : begin
             	//move on with init
                 sdram_ras_n <= 1'b1;
                 sdram_cas_n <= 1'b1;
@@ -863,7 +863,7 @@ module sdram_bridge (
                     end
                 end
                 
-            SDRAM_INIT4 : begin
+            sdram_mode[$clog2(SDRAM_INIT4)] : begin
             	//move on with init
                 sdram_ras_n <= 1'b1;
                 sdram_cas_n <= 1'b1;
@@ -885,7 +885,7 @@ module sdram_bridge (
                     end
                 end
                 
-             SDRAM_INIT5 : begin
+             sdram_mode[$clog2(SDRAM_INIT5)] : begin
             	//move on with init
                 sdram_ras_n <= 1'b1;
                 sdram_cas_n <= 1'b1;
@@ -900,7 +900,7 @@ module sdram_bridge (
                     end
                 end
                            
-             SDRAM_IDLE : begin
+             sdram_mode[$clog2(SDRAM_IDLE)] : begin
                 sdram_cas_n <= 1'b1;
                 sdram_cke <= 1'b1;
                 sdram_dq_oe <= 0;
@@ -962,7 +962,7 @@ module sdram_bridge (
                 end
             end
 
-            SDRAM_AUTOREFRESH : begin
+            sdram_mode[$clog2(SDRAM_AUTOREFRESH)] : begin
                 sdram_ras_n <= 1'b1;
                 sdram_we_n <= 1'b1;
                 sdram_addr[10] <= 0;					
@@ -995,7 +995,7 @@ module sdram_bridge (
 				end
             end
 
-            SDRAM_AUTOREFRESH2 : begin
+            sdram_mode[$clog2(SDRAM_AUTOREFRESH2)] : begin
                 // here we wait for autorefresh to end and move on to idle state
                 sdram_cas_n <= 1'b1;
                 sdram_ras_n <= 1'b1;
@@ -1006,7 +1006,7 @@ module sdram_bridge (
                     sdram_mode <= SDRAM_IDLE;
             end
 
-            SDRAM_ABUS_ACTIVATE : begin
+            sdram_mode[$clog2(SDRAM_ABUS_ACTIVATE)] : begin
                 // while waiting for row to be activated, we choose where to switch to - read or write
                 sdram_ras_n <= 1'b1;
                 sdram2_ras_n <= 1'b1;
@@ -1050,7 +1050,7 @@ module sdram_bridge (
                 end
             end
 
-            SDRAM_ABUS_READ_AND_PRECHARGE : begin
+            sdram_mode[$clog2(SDRAM_ABUS_READ_AND_PRECHARGE)] : begin
                 // move on with reading, bus is a Z after idle
                 // data should be latched at 2nd or 3rd clock (cas=2 or cas=3)
                 counter_count_read <= 0;
@@ -1066,7 +1066,7 @@ module sdram_bridge (
                 end
             end
 
-            SDRAM_ABUS_WRITE_AND_PRECHARGE : begin
+            sdram_mode[$clog2(SDRAM_ABUS_WRITE_AND_PRECHARGE)] : begin
                 // move on with writing
                 counter_count_write <= 0;
 				sdram_cas_n <= 1'b1;
@@ -1089,7 +1089,7 @@ module sdram_bridge (
                 end
             end
 
-            SDRAM_WISHBONE_ACTIVATE : begin
+            sdram_mode[$clog2(SDRAM_WISHBONE_ACTIVATE)] : begin
                 // while waiting for row to be activated, we choose where to switch to - read or write
 				sdram_ras_n <= 1'b1;
 				sdram2_ras_n <= 1'b1;
@@ -1131,7 +1131,7 @@ module sdram_bridge (
                 end
             end
 
-            SDRAM_WISHBONE_READ_AND_PRECHARGE : begin
+            sdram_mode[$clog2(SDRAM_WISHBONE_READ_AND_PRECHARGE)] : begin
                 // move on with reading, bus is a Z after idle
                 // data should be latched at 2nd/3rd or 3rd/4th clock (cas=2 or cas=3)
                 sdram_cas_n <= 1'b1;
@@ -1146,7 +1146,7 @@ module sdram_bridge (
                 end
             end
 
-            SDRAM_WISHBONE_WRITE_AND_PRECHARGE : begin
+            sdram_mode[$clog2(SDRAM_WISHBONE_WRITE_AND_PRECHARGE)] : begin
                 sdram_cas_n <= 1'b1;
                 sdram_we_n <= 1'b1;
 				//sdram_dq_oe <= 0;
@@ -1174,7 +1174,7 @@ module sdram_bridge (
     
     //latching sdram data to ABUS
     always @(posedge sdram_clock) begin
-		if (sdram_mode == SDRAM_ABUS_READ_AND_PRECHARGE) begin
+		if (sdram_mode[$clog2(SDRAM_ABUS_READ_AND_PRECHARGE)]) begin
 			//SDRAM1
             if (sdram_wait_counter == (3'd`TIMING_ABUS_ACTIVATE_TO_READ-3'd4)) begin
                 if (~abus_chipselect_buf[0]) begin
@@ -1214,7 +1214,7 @@ module sdram_bridge (
     
     //latching sdram data to Wishbone on negative clock
     always @(posedge sdram_clock) begin
-        if (sdram_mode == SDRAM_WISHBONE_READ_AND_PRECHARGE) begin
+        if (sdram_mode[$clog2(SDRAM_WISHBONE_READ_AND_PRECHARGE)]) begin
 			//SDRAM1
             if (sdram_wait_counter == (3'd`TIMING_WISHBONE_ACTIVATE_TO_READ-3'd4)) //4 works!
                 if (~wishbone_sdram_pending_address[24])
