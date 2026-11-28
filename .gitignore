@@ -59,3 +59,4 @@
 /board/*.lck
 /board/jlcpcb/
 /fpga_firmware_lattice_module/temp_seed_*/
+/fpga_firmware_lattice/seed_sweep*

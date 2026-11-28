@@ -9,7 +9,7 @@ FIRMWARE_OBJECTS := $(FIRMWARE_OBJECTS:%.S=%.o)
 
 %.o: %.c
 	echo riscv64-unknown-elf-gcc -oS -march=rv32i -mabi=ilp32 -ffreestanding -nostdlib -S $<
-	riscv64-unknown-elf-gcc -I../ -oS -march=rv32i -mabi=ilp32 -ffreestanding -nostdlib -c $< -o $@
+	riscv64-unknown-elf-gcc -I. -I../ -oS -march=rv32i -mabi=ilp32 -ffreestanding -nostdlib -c $< -o $@
 
 %.o: %.S
 	riscv64-unknown-elf-gcc -march=rv32i -mabi=ilp32 -ffreestanding -nostdlib -c $< -o $@
@@ -33,7 +33,7 @@ firmware.hex: firmware.bin
 	python3 makehex.py $^ 24576 > $@
 
 wasca.rv: firmware.bin
-	cp $< $@
+	python3 -c "import shutil; shutil.copyfile('$<', '$@')"
 
 attosoc_tb.vvp: hdl/attosoc_tb.v hdl/sd_fake.v hdl/sd_fake_rom.v hdl/attosoc.v hdl/picorv32.v hdl/pulsesync.v hdl/sdram_bridge.v hdl/simpleuart.v hdl/sniff_fifo.v hdl/workram.v hdl/sd/sddma_mm2s.v hdl/sd/sddma_rxgears.v hdl/sd/sddma_txgears.v hdl/sd/sddma_s2mm.v hdl/sd/sddma.v hdl/sd/sdfifo.v hdl/sd/sdskid.v hdl/sd/sdio.v hdl/sd/sdwb.v hdl/sd/sdckgen.v hdl/sd/sdcmd.v hdl/sd/sdrxframe.v hdl/sd/sdtxframe.v hdl/sd/sdfrontend.v hdl/sd/sdio_top.v hdl/i2s_test_core.v
 	iverilog -s testbench -I sd -o $@ $^
@@ -48,7 +48,7 @@ attosoc_out.config: attosoc.json hdl/wasca.lpf
 	nextpnr-ecp5 --force --speed 6 --seed 0 --json attosoc.json --lpf hdl/wasca.lpf --textcfg $@ --25k --freq 145 --package CABGA256 --parallel-refine
 
 attosoc.bit: attosoc_out.config
-	ecppack --svf-rowsize 100000 --svf attosoc.svf $< $@
+	ecppack $(ECPPACK_FLAGS) --svf-rowsize 100000 --svf attosoc.svf $< $@
 
 %.svf: %.bit
 
