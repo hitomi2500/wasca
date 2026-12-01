@@ -1,4 +1,7 @@
 TRELLIS?=/usr/share/trellis
+PNR_NETLIST ?= attosoc.json
+PNR_LPF ?= hdl/wasca.lpf
+SEED ?= 0
 BOOTSTRAP_SOURCES := picorv_bootstrap/start.S picorv_bootstrap/bootstrap.c picorv_bootstrap/stdlib_tiny.c picorv_bootstrap/mini-printf.c picorv_bootstrap/stdlib_tiny_asm.S fatfs/ff.c fatfs/diskio.c fatfs/ffsystem.c fatfs/ffunicode.c fatfs/sdiodrv.c
 BOOTSTRAP_OBJECTS := $(BOOTSTRAP_SOURCES:%.c=%.o)
 BOOTSTRAP_OBJECTS := $(BOOTSTRAP_OBJECTS:%.S=%.o)
@@ -44,8 +47,8 @@ attosoc_sim: attosoc_tb.vvp bootstrap.hex
 attosoc.json: hdl/top.v hdl/pll.v hdl/attosoc.v hdl/picorv32.v hdl/pulsesync.v hdl/sdram_bridge.v hdl/simpleuart.v hdl/sniff_fifo.v hdl/workram.v hdl/sd/sddma_mm2s.v hdl/sd/sddma_rxgears.v hdl/sd/sddma_txgears.v hdl/sd/sddma_s2mm.v hdl/sd/sddma.v hdl/sd/sdfifo.v hdl/sd/sdskid.v hdl/sd/sdio.v hdl/sd/sdwb.v hdl/sd/sdckgen.v hdl/sd/sdcmd.v hdl/sd/sdrxframe.v hdl/sd/sdtxframe.v hdl/sd/sdfrontend.v hdl/sd/sdio_top.v hdl/i2s_test_core.v bootstrap.hex
 	yosys -p "synth_ecp5 -json $@ -top top" hdl/top.v hdl/pll.v hdl/attosoc.v hdl/picorv32.v hdl/pulsesync.v hdl/sdram_bridge.v hdl/simpleuart.v hdl/sniff_fifo.v hdl/workram.v hdl/sd/sddma_mm2s.v hdl/sd/sddma_rxgears.v hdl/sd/sddma_txgears.v hdl/sd/sddma_s2mm.v hdl/sd/sddma.v hdl/sd/sdfifo.v hdl/sd/sdskid.v hdl/sd/sdio.v hdl/sd/sdwb.v hdl/sd/sdckgen.v hdl/sd/sdcmd.v hdl/sd/sdrxframe.v hdl/sd/sdtxframe.v hdl/sd/sdfrontend.v hdl/sd/sdio_top.v hdl/i2s_test_core.v
 
-attosoc_out.config: attosoc.json hdl/wasca.lpf
-	nextpnr-ecp5 --force --speed 6 --seed 0 --json attosoc.json --lpf hdl/wasca.lpf --textcfg $@ --25k --freq 145 --package CABGA256 --parallel-refine
+attosoc_out.config: $(PNR_NETLIST) $(PNR_LPF)
+	nextpnr-ecp5 --force --speed 6 --seed $(SEED) --json "$(PNR_NETLIST)" --lpf "$(PNR_LPF)" --textcfg $@ --25k --freq 145 --package CABGA256 --parallel-refine
 
 attosoc.bit: attosoc_out.config
 	ecppack $(ECPPACK_FLAGS) --svf-rowsize 100000 --svf attosoc.svf $< $@
